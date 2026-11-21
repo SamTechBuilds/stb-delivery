@@ -1,40 +1,36 @@
 /**
  * STB Delivery — routing.
  *
- * Route table:
- *   /                  → Token delivery (reads token from #fragment)
- *   /reveal/:token     → Token delivery (legacy path form)
- *   /admin/*           → Reserved for Phase 4 admin dashboard
- *   /:slug             → Public slug delivery (published only)
+ * Route table (most specific first; React Router ranks static paths above /:slug):
+ *   /                  → Private token delivery (reads the token from the #fragment)
+ *   /reveal/:token     → Private token delivery (legacy path form)
+ *   /login             → Owner sign-in (admin)
+ *   /admin, /admin/*   → Owner dashboard (admin, behind RequireOwner)
+ *   /logout /signup /auth /assets/* /api/* /health /status → back to home
+ *   /:slug             → Public slug delivery (published deliveries only)
  *   *                  → 404
  *
- * Reserved system paths (/admin, /login, /assets, /api, etc.) are protected
- * by the database's reserved_slugs table: a delivery can never be published
- * with one of these slugs. The router places /admin/* above /:slug so it
- * is never matched as a slug even if the DB check failed.
+ * Reserved system paths are also refused by STB Core's reserved_slugs table, so no delivery can
+ * be published on them even if this table were edited.
  */
 import { BrowserRouter, Routes, Route, Navigate } from "react-router";
 import { TokenDelivery } from "./pages/TokenDelivery";
 import { SlugDelivery } from "./pages/SlugDelivery";
 import { NotFound } from "./pages/NotFound";
-
-function AdminPlaceholder() {
-  return <Navigate to="/" replace />;
-}
+import { adminRoutes } from "./admin/routes";
 
 export function App() {
   return (
     <BrowserRouter>
       <Routes>
-        {/* Token-based private delivery: reads from #fragment or /reveal/:token */}
+        {/* Private token delivery: the token is read from #fragment or /reveal/:token */}
         <Route path="/" element={<TokenDelivery />} />
         <Route path="/reveal/:token" element={<TokenDelivery />} />
 
-        {/* Admin dashboard: reserved for Phase 4, redirects to home for now */}
-        <Route path="/admin/*" element={<AdminPlaceholder />} />
+        {/* Owner admin: sign-in, dashboard and management pages */}
+        {adminRoutes()}
 
-        {/* Other reserved system paths — redirect to home */}
-        <Route path="/login" element={<Navigate to="/" replace />} />
+        {/* System paths that never belong to a client */}
         <Route path="/logout" element={<Navigate to="/" replace />} />
         <Route path="/signup" element={<Navigate to="/" replace />} />
         <Route path="/auth" element={<Navigate to="/" replace />} />
@@ -43,10 +39,9 @@ export function App() {
         <Route path="/health" element={<Navigate to="/" replace />} />
         <Route path="/status" element={<Navigate to="/" replace />} />
 
-        {/* Public slug delivery — must come after all reserved routes */}
+        {/* Public slug delivery: must come after every reserved route */}
         <Route path="/:slug" element={<SlugDelivery />} />
 
-        {/* Catch-all 404 */}
         <Route path="*" element={<NotFound />} />
       </Routes>
     </BrowserRouter>

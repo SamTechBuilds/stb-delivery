@@ -1,0 +1,36 @@
+import { Suspense, lazy, type ComponentType } from "react";
+import { Route } from "react-router";
+import { Pending } from "./Pending";
+
+/*
+ * Admin route table. Only this small module ships in the public bundle; every admin page is a
+ * lazy chunk, so public delivery pages never load Supabase. Paths are absolute and listed
+ * explicitly. /admin and /login are reserved slugs in STB Core, so no client page can take them.
+ */
+
+const AdminFrame = lazy(() => import("./AdminFrame").then((m) => ({ default: m.AdminFrame as ComponentType })));
+const Login = lazy(() => import("./Login").then((m) => ({ default: m.Login as ComponentType })));
+const RequireOwner = lazy(() => import("./AdminShell").then((m) => ({ default: m.RequireOwner as ComponentType })));
+const AdminLayout = lazy(() => import("./AdminShell").then((m) => ({ default: m.AdminLayout as ComponentType })));
+
+const fallback = <p className="a-muted" role="status" style={{ padding: 24 }}>Loading…</p>;
+const at = (el: React.ReactNode) => <Suspense fallback={fallback}>{el}</Suspense>;
+
+export function adminRoutes() {
+  return (
+    <Route element={at(<AdminFrame />)}>
+      <Route path="/login" element={at(<Login />)} />
+      <Route element={at(<RequireOwner />)}>
+        <Route element={at(<AdminLayout />)}>
+          <Route path="/admin" element={<Pending title="Dashboard" />} />
+          <Route path="/admin/deliveries" element={<Pending title="Deliveries" />} />
+          <Route path="/admin/deliveries/new" element={<Pending title="New delivery" />} />
+          <Route path="/admin/deliveries/:id" element={<Pending title="Delivery" />} />
+          <Route path="/admin/clients" element={<Pending title="Clients" />} />
+          <Route path="/admin/templates" element={<Pending title="Templates" />} />
+          <Route path="/admin/settings" element={<Pending title="Settings" />} />
+        </Route>
+      </Route>
+    </Route>
+  );
+}

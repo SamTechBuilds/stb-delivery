@@ -51,10 +51,7 @@ export function SlugDelivery() {
   const nextRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
-    if (!slug) {
-      setState({ kind: "error", code: "not_found" });
-      return;
-    }
+    if (!slug) return; // an invalid slug is rendered as not_found below, without any request
     let live = true;
     openBySlug(slug)
       .then((data) => {
@@ -106,10 +103,11 @@ export function SlugDelivery() {
     // Document assets are not shown in the slug view (filtered below).
   }, []);
 
-  if (state.kind === "loading") return <Loading />;
-  if (state.kind === "error") return <ErrorScreen code={state.code} onHome={() => navigate("/")} />;
+  const view: State = slug ? state : { kind: "error", code: "not_found" };
+  if (view.kind === "loading") return <Loading />;
+  if (view.kind === "error") return <ErrorScreen code={view.code} onHome={() => navigate("/")} />;
 
-  const { data } = state;
+  const { data } = view;
 
   // Filter out document assets — they require token-based access.
   const slugData: DeliveryPayload = {
