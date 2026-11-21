@@ -17,6 +17,7 @@ import type { ApiError, Asset, DeliveryPayload } from "../types";
 import { GiftBox } from "../components/GiftBox";
 import { VisitingCard } from "../components/VisitingCard";
 import { ProjectPage } from "../components/ProjectPage";
+import { showsGift } from "../sections";
 
 type Stage = "wrapped" | "opening" | "card" | "page";
 type State =
@@ -107,6 +108,10 @@ export function TokenDelivery() {
   if (state.kind === "error") return <ErrorScreen code={state.code} />;
 
   const { data } = state;
+  // The owner can switch the gift off: then the client lands straight on the project page.
+  const gift = showsGift(data.delivery);
+  const current: Stage = gift ? stage : "page";
+  const giftStage: Exclude<Stage, "page"> = stage === "page" ? "wrapped" : stage;
   return (
     <>
       {data.preview && (
@@ -115,11 +120,11 @@ export function TokenDelivery() {
           an hour. Opens are not counted.
         </p>
       )}
-      {stage === "page" ? (
+      {current === "page" ? (
         <ProjectPage
           data={data}
           onDownload={download}
-          onReplay={() => setStage("wrapped")}
+          onReplay={gift ? () => setStage("wrapped") : undefined}
         />
       ) : (
         <div className="wrap">
@@ -128,7 +133,7 @@ export function TokenDelivery() {
           </p>
           <GiftBox
             delivery={data.delivery}
-            stage={stage}
+            stage={giftStage}
             onOpen={open}
             onSkip={toPage}
           >

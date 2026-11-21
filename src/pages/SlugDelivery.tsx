@@ -19,6 +19,7 @@ import type { ApiError, Asset, DeliveryPayload } from "../types";
 import { GiftBox } from "../components/GiftBox";
 import { VisitingCard } from "../components/VisitingCard";
 import { ProjectPage } from "../components/ProjectPage";
+import { showsGift } from "../sections";
 
 type Stage = "wrapped" | "opening" | "card" | "page";
 type State =
@@ -109,6 +110,11 @@ export function SlugDelivery() {
 
   const { data } = view;
 
+  // The owner can switch the gift off: then the client lands straight on the project page.
+  const gift = showsGift(data.delivery);
+  const current: Stage = gift ? stage : "page";
+  const giftStage: Exclude<Stage, "page"> = stage === "page" ? "wrapped" : stage;
+
   // Filter out document assets — they require token-based access.
   const slugData: DeliveryPayload = {
     ...data,
@@ -118,12 +124,12 @@ export function SlugDelivery() {
 
   return (
     <>
-      {stage === "page" ? (
-        <ProjectPage data={slugData} onDownload={download} onReplay={() => setStage("wrapped")} />
+      {current === "page" ? (
+        <ProjectPage data={slugData} onDownload={download} onReplay={gift ? () => setStage("wrapped") : undefined} />
       ) : (
         <div className="wrap">
           <p className="wrap__brand">{data.card?.brand_name ?? "Sam Tech Builds"}</p>
-          <GiftBox delivery={data.delivery} stage={stage} onOpen={open} onSkip={toPage}>
+          <GiftBox delivery={data.delivery} stage={giftStage} onOpen={open} onSkip={toPage}>
             {stage === "card" && (
               <div className="card-stage">
                 {data.card && <VisitingCard card={data.card} />}
