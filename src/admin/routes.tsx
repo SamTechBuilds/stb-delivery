@@ -15,6 +15,7 @@ const AdminLayout = lazy(() => import("./AdminShell").then((m) => ({ default: m.
 const Dashboard = lazy(() => import("./pages/Dashboard").then((m) => ({ default: m.Dashboard as ComponentType })));
 const DeliveryList = lazy(() => import("./pages/DeliveryList").then((m) => ({ default: m.DeliveryList as ComponentType })));
 const NewDelivery = lazy(() => import("./pages/NewDelivery").then((m) => ({ default: m.NewDelivery as ComponentType })));
+const DeliveryEditor = lazy(() => import("./pages/DeliveryEditor").then((m) => ({ default: m.DeliveryEditor as ComponentType })));
 
 const fallback = <p className="a-muted" role="status" style={{ padding: 24 }}>Loading…</p>;
 const at = (el: React.ReactNode) => <Suspense fallback={fallback}>{el}</Suspense>;
@@ -28,7 +29,7 @@ export function adminRoutes() {
           <Route path="/admin" element={at(<Dashboard />)} />
           <Route path="/admin/deliveries" element={at(<DeliveryList />)} />
           <Route path="/admin/deliveries/new" element={at(<NewDelivery />)} />
-          <Route path="/admin/deliveries/:id" element={<Pending title="Delivery" />} />
+          <Route path="/admin/deliveries/:id" element={at(<DeliveryEditor />)} />
           <Route path="/admin/clients" element={<Pending title="Clients" />} />
           <Route path="/admin/templates" element={<Pending title="Templates" />} />
           <Route path="/admin/settings" element={<Pending title="Settings" />} />
