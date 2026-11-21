@@ -12,6 +12,9 @@ const AdminFrame = lazy(() => import("./AdminFrame").then((m) => ({ default: m.A
 const Login = lazy(() => import("./Login").then((m) => ({ default: m.Login as ComponentType })));
 const RequireOwner = lazy(() => import("./AdminShell").then((m) => ({ default: m.RequireOwner as ComponentType })));
 const AdminLayout = lazy(() => import("./AdminShell").then((m) => ({ default: m.AdminLayout as ComponentType })));
+const Dashboard = lazy(() => import("./pages/Dashboard").then((m) => ({ default: m.Dashboard as ComponentType })));
+const DeliveryList = lazy(() => import("./pages/DeliveryList").then((m) => ({ default: m.DeliveryList as ComponentType })));
+const NewDelivery = lazy(() => import("./pages/NewDelivery").then((m) => ({ default: m.NewDelivery as ComponentType })));
 
 const fallback = <p className="a-muted" role="status" style={{ padding: 24 }}>Loading…</p>;
 const at = (el: React.ReactNode) => <Suspense fallback={fallback}>{el}</Suspense>;
@@ -22,9 +25,9 @@ export function adminRoutes() {
       <Route path="/login" element={at(<Login />)} />
       <Route element={at(<RequireOwner />)}>
         <Route element={at(<AdminLayout />)}>
-          <Route path="/admin" element={<Pending title="Dashboard" />} />
-          <Route path="/admin/deliveries" element={<Pending title="Deliveries" />} />
-          <Route path="/admin/deliveries/new" element={<Pending title="New delivery" />} />
+          <Route path="/admin" element={at(<Dashboard />)} />
+          <Route path="/admin/deliveries" element={at(<DeliveryList />)} />
+          <Route path="/admin/deliveries/new" element={at(<NewDelivery />)} />
           <Route path="/admin/deliveries/:id" element={<Pending title="Delivery" />} />
           <Route path="/admin/clients" element={<Pending title="Clients" />} />
           <Route path="/admin/templates" element={<Pending title="Templates" />} />
