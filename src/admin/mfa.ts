@@ -38,6 +38,20 @@ export type MfaStatus =
 
 export class MfaError extends Error {}
 
+const SVG_PREFIX = "data:image/svg+xml;utf-8,";
+
+/**
+ * supabase-js adds the data-URI prefix to the QR SVG without encoding it. An SVG with a "#" (a colour,
+ * for example) then cuts the image short in the browser. This re-encodes the SVG so the image always
+ * loads, and it also accepts a value that is already a prefixed data URI.
+ */
+export function qrImageSrc(raw: string): string {
+  let body = raw;
+  while (body.startsWith(SVG_PREFIX)) body = body.slice(SVG_PREFIX.length);
+  if (body.startsWith("%3C")) body = decodeURIComponent(body);
+  return `${SVG_PREFIX}${encodeURIComponent(body)}`;
+}
+
 const CODE_RE = /^\d{6}$/;
 export const normaliseCode = (raw: string) => raw.replace(/\s/g, "");
 
@@ -59,7 +73,7 @@ export async function beginSetup(api: MfaApi, appName: string): Promise<{ factor
   }
   const created = await api.enroll({ factorType: "totp", friendlyName: `${appName} ${new Date().toISOString().slice(0, 10)}` });
   if (created.error || !created.data) throw new MfaError("Couldn't start two-factor setup. Reload to try again.");
-  return { factorId: created.data.id, qrCode: created.data.totp.qr_code, secret: created.data.totp.secret };
+  return { factorId: created.data.id, qrCode: qrImageSrc(created.data.totp.qr_code), secret: created.data.totp.secret };
 }
 
 /** Turns the factor on only if the code verifies. A wrong code leaves two-factor off. */

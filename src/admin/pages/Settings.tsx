@@ -80,7 +80,7 @@ function ProfilePanel() {
   }
 
   const field = (id: keyof BusinessProfileRecord, label: string) => (
-    <label htmlFor={`bp-${id}`}>{label}
+    <label className="a-field" htmlFor={`bp-${id}`}><span>{label}</span>
       <input id={`bp-${id}`} value={(form[id] as string | null) ?? ""} onChange={(e) => set(id, e.target.value)} aria-invalid={errors[id] ? true : undefined} />
       {errors[id] && <span className="a-error" role="alert" style={{ display: "block" }}>{errors[id]}</span>}
     </label>
@@ -101,7 +101,7 @@ function ProfilePanel() {
         {field("website", "Website")}
         {field("location", "Location")}
         {field("support_hours", "Support hours")}
-        <label htmlFor="bp-services">Services (comma separated)<input id="bp-services" value={servicesText} onChange={(e) => setServicesText(e.target.value)} /></label>
+        <label className="a-field" htmlFor="bp-services"><span>Services (comma separated)</span><input id="bp-services" value={servicesText} onChange={(e) => setServicesText(e.target.value)} /></label>
       </div>
       <button type="submit" className="a-btn" disabled={busy}>Save details</button>
       {msg && <Notice kind={msg.kind}>{msg.text}</Notice>}

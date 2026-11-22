@@ -1,7 +1,22 @@
 import { describe, it, expect } from "vitest";
 import {
-  MfaError, beginSetup, cancelSetup, confirmSetup, disableMfa, getMfaStatus, type FactorInfo, type MfaApi, type PasswordCheck,
+  MfaError, beginSetup, cancelSetup, confirmSetup, disableMfa, getMfaStatus, qrImageSrc, type FactorInfo, type MfaApi, type PasswordCheck,
 } from "../../src/admin/mfa";
+
+describe("QR image source", () => {
+  const svg = '<svg xmlns="http://www.w3.org/2000/svg"><rect fill="#fff"/></svg>';
+  it("encodes raw SVG so a '#' inside it cannot cut the image short", () => {
+    const src = qrImageSrc(svg);
+    expect(src.startsWith("data:image/svg+xml;utf-8,")).toBe(true);
+    expect(src.slice(src.indexOf(",") + 1)).not.toContain("#");
+    expect(decodeURIComponent(src.slice(src.indexOf(",") + 1))).toBe(svg);
+  });
+  it("does not double the prefix when the value already has one", () => {
+    const once = qrImageSrc(svg);
+    expect(qrImageSrc(`data:image/svg+xml;utf-8,${once.slice(once.indexOf(",") + 1)}`)).toBe(once);
+    expect(qrImageSrc(`data:image/svg+xml;utf-8,${svg}`)).toBe(once);
+  });
+});
 
 const USER = "11111111-1111-4111-8111-111111111111";
 const EMAIL = "owner@example.com";
@@ -62,7 +77,7 @@ describe("setup", () => {
   it("returns the QR code and manual key, and leaves two-factor off until a code verifies", async () => {
     const f = fakeMfa();
     const setup = await beginSetup(f.api, "STB Delivery");
-    expect(setup.qrCode).toMatch(/^data:image\//);
+    expect(setup.qrCode).toMatch(/^data:image\/svg\+xml;utf-8,/);
     expect(setup.secret).toBe("JBSWY3DPEHPK3PXP");
     expect(await getMfaStatus(f.api)).toEqual({ state: "off", pendingFactorId: setup.factorId });
   });
