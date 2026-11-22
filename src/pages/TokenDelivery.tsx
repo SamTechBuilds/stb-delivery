@@ -9,8 +9,9 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   DeliveryApiError,
+  clearSessionToken,
   openDelivery,
-  readToken,
+  readTokenWithFallback,
   requestFile,
 } from "../api";
 import type { ApiError, Asset, DeliveryPayload } from "../types";
@@ -41,7 +42,7 @@ function markOpened(token: string) {
 }
 
 export function TokenDelivery() {
-  const [token] = useState(() => readToken());
+  const [token] = useState(() => readTokenWithFallback());
   const [state, setState] = useState<State>(() =>
     token ? { kind: "loading" } : { kind: "error", code: "not_found" },
   );
@@ -58,13 +59,15 @@ export function TokenDelivery() {
         setState({ kind: "ready", data });
         if (!data.preview && wasOpened(token)) setStage("page");
       })
-      .catch((e) =>
-        live &&
-        setState({
-          kind: "error",
-          code: e instanceof DeliveryApiError ? e.code : "server_error",
-        }),
-      );
+      .catch((e) => {
+        if (!live) return;
+        const code = e instanceof DeliveryApiError ? e.code : "server_error";
+        // Clear the sessionStorage entry on definitive failures so a stale token
+        // does not survive a reload. Transient failures (network, server_error,
+        // rate_limited) leave it in place so the user can reload and retry.
+        if (code === "not_found" || code === "bad_request") clearSessionToken();
+        setState({ kind: "error", code });
+      });
     return () => { live = false; };
   }, [token]);
 
