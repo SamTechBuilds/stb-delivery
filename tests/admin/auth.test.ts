@@ -38,10 +38,12 @@ describe("resolveAdminState", () => {
     expect(f.calls).not.toContain("rpc:staff_role");
   });
 
-  it("forces enrolment when no verified factor exists, even though the password is correct", async () => {
+  it("lets an owner with no verified factor in on the password alone: two-step sign-in is optional", async () => {
     const f = fake({ current: "aal1", next: "aal1", role: "owner" });
-    expect(await resolveAdminState(session, f.client)).toEqual({ kind: "mfa_enroll", email: "owner@example.com" });
-    expect(f.calls).not.toContain("rpc:staff_role");
+    expect(await resolveAdminState(session, f.client)).toEqual({
+      kind: "owner", userId: session.user.id, email: "owner@example.com",
+    });
+    expect(f.calls).toContain("rpc:staff_role");
   });
 
   it("grants owner access only on aal2 with the owner role", async () => {

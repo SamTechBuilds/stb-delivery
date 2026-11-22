@@ -82,23 +82,24 @@ describe("templates page", () => {
 
 describe("settings page", () => {
   it("reports two-factor as on only when a verified authenticator factor exists", async () => {
-    mfa.mockResolvedValue({ data: { totp: [{ id: "f1", status: "verified" }], all: [] }, error: null } as never);
+    mfa.mockResolvedValue({ data: { totp: [{ id: "f1", status: "verified", created_at: "2026-11-01T00:00:00Z" }], all: [{ id: "f1", status: "verified" }] }, error: null } as never);
     m.getBusinessProfile.mockResolvedValue({
       brand_name: "Sam Tech Builds", tagline: null, person_name: null, role_title: null, phone: null, whatsapp: null,
       email: null, website: null, location: null, services: [], support_hours: null,
     });
     render(<MemoryRouter><SettingsPage /></MemoryRouter>);
-    expect(await screen.findByText(/On\. Sign-in asks for a code/)).toBeInTheDocument();
+    expect(await screen.findByText(/Sign-in asks for a six-digit code/)).toBeInTheDocument();
     expect(screen.getByText("owner@example.com")).toBeInTheDocument();
   });
 
   it("reports two-factor as not set up when no verified factor exists", async () => {
-    mfa.mockResolvedValue({ data: { totp: [{ id: "f1", status: "unverified" }], all: [] }, error: null } as never);
+    mfa.mockResolvedValue({ data: { totp: [], all: [{ id: "f1", status: "unverified" }] }, error: null } as never);
     m.getBusinessProfile.mockResolvedValue({
       brand_name: "Sam Tech Builds", tagline: null, person_name: null, role_title: null, phone: null, whatsapp: null,
       email: null, website: null, location: null, services: [], support_hours: null,
     });
     render(<MemoryRouter><SettingsPage /></MemoryRouter>);
-    expect(await screen.findByText(/Not set up\./)).toBeInTheDocument();
+    expect(await screen.findByText(/Two-step sign-in is optional/)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Set up two-step sign-in" })).toBeInTheDocument();
   });
 });

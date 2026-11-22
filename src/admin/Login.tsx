@@ -1,9 +1,9 @@
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import { Navigate, useLocation } from "react-router";
 import { useAdminAuth } from "./auth";
 import { supabase, supabaseConfigured } from "./supabase";
 
-/** Sign-in for the owner. Password first, then a six-digit TOTP code. Admin access needs aal2. */
+/** Sign-in for the owner. Password first; a six-digit code only if two-step sign-in is on. */
 export function Login() {
   const { state, refresh, signOut } = useAdminAuth();
   const location = useLocation();
@@ -31,8 +31,7 @@ export function Login() {
     );
   }
   if (state.kind === "signed_out") return <PasswordStep />;
-  if (state.kind === "mfa_verify") return <CodeStep email={state.email} onDone={refresh} onCancel={signOut} />;
-  return <EnrolStep email={state.email} onDone={refresh} onCancel={signOut} />;
+  return <CodeStep email={state.email} onDone={refresh} onCancel={signOut} />;
 }
 
 function PasswordStep() {
@@ -112,67 +111,6 @@ function CodeStep({ email, onDone, onCancel }: { email: string; onDone: () => Pr
         </button>
         <button type="button" className="a-btn a-btn--quiet" onClick={onCancel}>Sign out</button>
       </form>
-    </Shell>
-  );
-}
-
-function EnrolStep({ email, onDone, onCancel }: { email: string; onDone: () => Promise<void>; onCancel: () => Promise<void> }) {
-  const [enroll, setEnroll] = useState<{ id: string; qr: string; secret: string } | null>(null);
-  const [code, setCode] = useState("");
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-
-  // Start once. Abandoned, unverified enrolments are removed first so only one is pending.
-  // The ref guards React's development double-run of effects, which would otherwise race two enrolments.
-  const started = useRef(false);
-  useEffect(() => {
-    if (started.current) return;
-    started.current = true;
-    (async () => {
-      const factors = await supabase.auth.mfa.listFactors();
-      for (const f of factors.data?.all ?? []) {
-        if (f.status !== "verified") await supabase.auth.mfa.unenroll({ factorId: f.id });
-      }
-      const { data, error: err } = await supabase.auth.mfa.enroll({ factorType: "totp", friendlyName: `STB Delivery ${new Date().toISOString().slice(0, 10)}` });
-      // React 18 ignores updates after unmount, so no cancellation flag is needed here.
-      if (err || !data) setError("Couldn't start two-factor setup. Reload to try again.");
-      else setEnroll({ id: data.id, qr: data.totp.qr_code, secret: data.totp.secret });
-    })();
-  }, []);
-
-  const verify = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!enroll) return;
-    setBusy(true);
-    setError(null);
-    const { error: err } = await supabase.auth.mfa.challengeAndVerify({ factorId: enroll.id, code: code.replace(/\s/g, "") });
-    setBusy(false);
-    if (err) {
-      setError("That code didn't work. Enter the current six-digit code from your app.");
-      return;
-    }
-    await onDone();
-  };
-
-  return (
-    <Shell title="Set up two-factor sign-in" body={`Signed in as ${email}. STB Delivery needs an authenticator code for every sign-in.`}>
-      {enroll ? (
-        <form className="a-form a-form--mfa" onSubmit={verify}>
-          <img src={enroll.qr} alt="QR code to add STB Delivery to your authenticator app" width={180} height={180} />
-          <p>Scan this with Google Authenticator, 1Password or a similar app, or enter the key <code>{enroll.secret}</code>.</p>
-          <label className="a-field">
-            <span>Six-digit code from the app</span>
-            <input inputMode="numeric" autoComplete="one-time-code" required value={code} maxLength={7} onChange={(e) => setCode(e.target.value)} />
-          </label>
-          {error && <p className="a-error" role="alert">{error}</p>}
-          <button type="submit" className="a-btn a-btn--primary" disabled={busy || code.replace(/\s/g, "").length !== 6}>
-            {busy ? "Checking…" : "Turn on and continue"}
-          </button>
-          <button type="button" className="a-btn a-btn--quiet" onClick={onCancel}>Sign out</button>
-        </form>
-      ) : (
-        <p role="status">{error ?? "Preparing your setup…"}</p>
-      )}
     </Shell>
   );
 }

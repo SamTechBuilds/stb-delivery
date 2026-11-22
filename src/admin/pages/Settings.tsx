@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent } from "react";
-import { supabase } from "../supabase";
 import { useAdminAuth } from "../auth";
+import { MfaPanel } from "../MfaPanel";
 import { getBusinessProfile, saveBusinessProfile, type BusinessProfileRecord } from "../data";
 import { friendlyError } from "../lib/errors";
 import { Notice, PageHead } from "../ui";
@@ -21,33 +21,14 @@ export function SettingsPage() {
 }
 
 function AccountPanel({ email, onSignOut }: { email: string; onSignOut: () => Promise<void> }) {
-  const [mfa, setMfa] = useState<"checking" | "on" | "off" | "unknown">("checking");
-
-  useEffect(() => {
-    let live = true;
-    supabase.auth.mfa.listFactors()
-      .then((res) => {
-        if (!live) return;
-        const verified = (res.data?.totp ?? []).some((f) => f.status === "verified");
-        setMfa(res.error ? "unknown" : verified ? "on" : "off");
-      })
-      .catch(() => { if (live) setMfa("unknown"); });
-    return () => { live = false; };
-  }, []);
-
-  const mfaText = {
-    checking: "Checking…",
-    on: "On. Sign-in asks for a code from your authenticator app.",
-    off: "Not set up. The admin area asks you to set it up the next time you sign in.",
-    unknown: "Could not check right now. Refresh the page to try again.",
-  }[mfa];
-
   return (
     <div className="a-panel">
       <h2>Account</h2>
       <p><span className="a-muted">Signed in as</span> <strong>{email || "unknown"}</strong></p>
-      <p><span className="a-muted">Two-factor sign-in</span> {mfaText}</p>
       <button type="button" className="a-btn a-btn--quiet" onClick={() => void onSignOut()}>Sign out</button>
+      <div style={{ marginTop: 20 }}>
+        <MfaPanel />
+      </div>
     </div>
   );
 }

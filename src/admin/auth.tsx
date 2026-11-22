@@ -4,16 +4,15 @@ import { supabase } from "./supabase";
 /**
  * What the signed-in person may do in the admin.
  *
- * The admin requires an aal2 session (password plus a TOTP code) before anything else. Role
- * comes from the database function staff_role(), which returns a role only for an active staff
- * row on an aal2 session once a factor is enrolled. Every table and RPC re-checks is_owner() in
- * Postgres: this state decides what the screens show, not what the data layer allows.
+ * Two-step sign-in is optional. When an owner has turned it on, the session must reach aal2 (a
+ * TOTP code) first. Role comes from the database function staff_role(), which requires aal2 only
+ * once a verified factor exists. Every table and RPC re-checks that in Postgres: this state
+ * decides what the screens show, not what the data layer allows.
  */
 export type AdminState =
   | { kind: "loading" }
   | { kind: "signed_out" }
   | { kind: "mfa_verify"; email: string }
-  | { kind: "mfa_enroll"; email: string }
   | { kind: "unauthorized"; email: string }
   | { kind: "error"; message: string }
   | { kind: "owner"; userId: string; email: string };
@@ -40,10 +39,10 @@ export async function resolveAdminState(session: Resolvable | null, client: Auth
   const aal = await client.auth.mfa.getAuthenticatorAssuranceLevel();
   if (aal.error || !aal.data) return { kind: "error", message: "Couldn't check your sign-in security level. Reload to try again." };
 
-  const current = aal.data.currentLevel;
-  // A verified factor exists: ask for the code. No verified factor: enrol one before anything else.
-  if (current !== "aal2") {
-    return aal.data.nextLevel === "aal2" ? { kind: "mfa_verify", email } : { kind: "mfa_enroll", email };
+  // Two-step sign-in is optional. Only a verified factor (nextLevel aal2) asks for a code.
+  // An owner without one signs in with the password alone; the database allows that session.
+  if (aal.data.currentLevel !== "aal2" && aal.data.nextLevel === "aal2") {
+    return { kind: "mfa_verify", email };
   }
 
   const role = await client.rpc("staff_role");

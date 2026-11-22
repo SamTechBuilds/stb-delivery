@@ -37,7 +37,6 @@ describe("protected admin routes", () => {
   it.each([
     ["signed out", { kind: "signed_out" } as AdminState],
     ["waiting for a code", { kind: "mfa_verify", email: "o@x.co" } as AdminState],
-    ["needing enrolment", { kind: "mfa_enroll", email: "o@x.co" } as AdminState],
     ["not an owner", { kind: "unauthorized", email: "o@x.co" } as AdminState],
     ["in an error state", { kind: "error", message: "boom" } as AdminState],
   ])("sends %s visitors to /login and never renders the page", (_label, state) => {

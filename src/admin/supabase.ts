@@ -23,3 +23,18 @@ export const supabase: SupabaseClient = createClient(url ?? "http://localhost:54
 export function supabaseConfigured(): boolean {
   return Boolean(import.meta.env.VITE_SUPABASE_URL && import.meta.env.VITE_SUPABASE_ANON_KEY);
 }
+
+/**
+ * Checks a password without touching the signed-in session. The check client never persists a
+ * session. Its temporary session is ended locally; the server-side session it created expires on
+ * its own, and no other session is revoked. Returns the user id, or null when the password is wrong.
+ */
+export async function checkPassword(email: string, password: string): Promise<string | null> {
+  const check = createClient(url ?? "http://localhost:54321", anonKey ?? "missing", {
+    auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
+  });
+  const { data, error } = await check.auth.signInWithPassword({ email, password });
+  if (error || !data.user) return null;
+  await check.auth.signOut({ scope: "local" });
+  return data.user.id;
+}
