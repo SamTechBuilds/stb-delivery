@@ -20,7 +20,7 @@ export function friendlyError(e: DbErrorLike | null | undefined): string {
     case "22023":
       if (/slug/i.test(msg)) return "That slug isn't valid. Use lowercase letters, numbers and single hyphens.";
       if (/cannot change status/i.test(msg)) return "That status change isn't allowed from the current state.";
-      if (/revoked/i.test(msg)) return "This delivery is archived. Restore it before issuing new links.";
+      if (/archived/i.test(msg)) return "This delivery is archived. Restore it before issuing new links.";
       if (/expiry/i.test(msg)) return "The expiry date must be in the future.";
       return "That change isn't allowed right now.";
     case "42501":

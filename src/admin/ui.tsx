@@ -12,11 +12,11 @@ export function PageHead({ title, lead, actions }: { title: string; lead?: strin
   );
 }
 
-export function StatusChip({ status }: { status: "draft" | "published" | "revoked" }) {
+export function StatusChip({ status }: { status: "draft" | "published" | "archived" }) {
   const map = {
     draft: { label: "Draft", cls: "a-chip--draft" },
     published: { label: "Published", cls: "a-chip--live" },
-    revoked: { label: "Archived", cls: "a-chip--archived" },
+    archived: { label: "Archived", cls: "a-chip--archived" },
   } as const;
   return <span className={`a-chip ${map[status].cls}`}>{map[status].label}</span>;
 }

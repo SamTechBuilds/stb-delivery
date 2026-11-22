@@ -25,7 +25,7 @@ export interface TokenRecord {
 export interface DeliveryListRow {
   id: string;
   slug: string | null;
-  status: "draft" | "published" | "revoked";
+  status: "draft" | "published" | "archived";
   theme: "midnight" | "aurora" | "ivory";
   project_id: string;
   project_title: string;
@@ -192,7 +192,7 @@ export async function updateDelivery(id: string, patch: DeliveryPatch): Promise<
 }
 
 /** Status changes go through the database function, which enforces the allowed transitions. */
-export async function setStatus(id: string, status: "draft" | "published" | "revoked"): Promise<void> {
+export async function setStatus(id: string, status: "draft" | "published" | "archived"): Promise<void> {
   const res = await supabase.rpc("set_delivery_status", { p_delivery_id: id, p_status: status });
   if (res.error) throw Object.assign(new Error(res.error.message), { code: res.error.code });
 }

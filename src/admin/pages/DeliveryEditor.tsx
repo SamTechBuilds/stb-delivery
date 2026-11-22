@@ -100,11 +100,11 @@ export function DeliveryEditor() {
     }
   }
 
-  async function changeStatus(next: "draft" | "published" | "revoked") {
+  async function changeStatus(next: "draft" | "published" | "archived") {
     setBusy(true);
     try {
       await setStatus(id, next);
-      const words = { draft: "Moved to drafts. The public page is closed.", published: "Published. The public page is live.", revoked: "Archived. The public page and every private link are closed." };
+      const words = { draft: "Moved to drafts. The public page is closed.", published: "Published. The public page is live.", archived: "Archived. The public page is closed. Private links are kept and work again once restored and published." };
       setNotice({ kind: "ok", text: words[next] });
       await reload();
     } catch (e) {
@@ -114,7 +114,7 @@ export function DeliveryEditor() {
     }
   }
 
-  const publishBlocked = dirty || busy || record.status === "revoked" || !buildPatch(form).ok;
+  const publishBlocked = dirty || busy || record.status === "archived" || !buildPatch(form).ok;
   const visibility = visibilityLabel({
     id: record.id,
     status: record.status,
@@ -137,11 +137,11 @@ export function DeliveryEditor() {
             {record.status === "published" && (
               <button type="button" className="a-btn" disabled={busy} onClick={() => void changeStatus("draft")}>Unpublish</button>
             )}
-            {record.status === "revoked" && (
+            {record.status === "archived" && (
               <button type="button" className="a-btn" disabled={busy} onClick={() => void changeStatus("draft")}>Restore to drafts</button>
             )}
-            {record.status !== "revoked" && (
-              <ConfirmButton label="Archive" confirmLabel="Archive and revoke all links" disabled={busy} onConfirm={() => changeStatus("revoked")} />
+            {record.status !== "archived" && (
+              <ConfirmButton label="Archive" confirmLabel="Archive (links are kept)" disabled={busy} onConfirm={() => changeStatus("archived")} />
             )}
           </>
         }

@@ -6,12 +6,12 @@ import { publicUrl } from "../lib/slugs";
 import { friendlyError } from "../lib/errors";
 import { PageHead, StatusChip, formatDate, origin } from "../ui";
 
-type Filter = "all" | "draft" | "published" | "revoked";
+type Filter = "all" | "draft" | "published" | "archived";
 const FILTERS: { value: Filter; label: string }[] = [
   { value: "all", label: "All" },
   { value: "draft", label: "Drafts" },
   { value: "published", label: "Published" },
-  { value: "revoked", label: "Archived" },
+  { value: "archived", label: "Archived" },
 ];
 
 export function DeliveryList() {

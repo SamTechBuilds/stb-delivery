@@ -6,7 +6,7 @@ export interface TokenRow {
 
 export interface DeliveryRow {
   id: string;
-  status: "draft" | "published" | "revoked";
+  status: "draft" | "published" | "archived";
   slug: string | null;
   delivery_tokens?: TokenRow[] | null;
 }
@@ -33,7 +33,7 @@ export function summarise(rows: DeliveryRow[], now = new Date()): Summary {
   for (const r of rows) {
     if (r.status === "draft") s.draft++;
     if (r.status === "published") s.published++;
-    if (r.status === "revoked") s.archived++;
+    if (r.status === "archived") s.archived++;
     if (r.status === "published" && r.slug) s.publicPages++;
     if ((r.delivery_tokens ?? []).some((t) => isActiveLink(t, now))) s.privateLinks++;
   }

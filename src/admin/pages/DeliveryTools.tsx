@@ -155,7 +155,7 @@ const EXPIRY = [
 ] as const;
 
 export function LinksPanel({ deliveryId, links, status, onChanged }: {
-  deliveryId: string; links: TokenRecord[]; status: "draft" | "published" | "revoked"; onChanged: () => Promise<void>;
+  deliveryId: string; links: TokenRecord[]; status: "draft" | "published" | "archived"; onChanged: () => Promise<void>;
 }) {
   const [now] = useState(() => Date.now());
   const [label, setLabel] = useState("");

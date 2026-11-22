@@ -167,7 +167,7 @@ describe("dashboard counts", () => {
     { id: "1", status: "draft" as const, slug: null, delivery_tokens: [] },
     { id: "2", status: "published" as const, slug: "ameer", delivery_tokens: [{ kind: "client" as const, revoked_at: null, expires_at: null }] },
     { id: "3", status: "published" as const, slug: null, delivery_tokens: [{ kind: "client" as const, revoked_at: null, expires_at: future }] },
-    { id: "4", status: "revoked" as const, slug: "old", delivery_tokens: [{ kind: "client" as const, revoked_at: "2026-01-01", expires_at: null }] },
+    { id: "4", status: "archived" as const, slug: "old", delivery_tokens: [{ kind: "client" as const, revoked_at: "2026-01-01", expires_at: null }] },
     { id: "5", status: "published" as const, slug: null, delivery_tokens: [{ kind: "client" as const, revoked_at: null, expires_at: past }] },
     { id: "6", status: "draft" as const, slug: null, delivery_tokens: [{ kind: "preview" as const, revoked_at: null, expires_at: future }] },
   ];

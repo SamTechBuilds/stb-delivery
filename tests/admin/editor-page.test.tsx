@@ -123,13 +123,14 @@ describe("delivery editor", () => {
     await waitFor(() => expect(m.setStatus).toHaveBeenCalledWith("d1", "published"));
   });
 
-  it("archives only after a second confirmation, and says that links are revoked", async () => {
+  it("archives only after a second confirmation, and never revokes links", async () => {
     renderEditor();
     await screen.findByRole("heading", { name: "Parts site" });
     fireEvent.click(screen.getByRole("button", { name: "Archive" }));
     expect(m.setStatus).not.toHaveBeenCalled();
-    fireEvent.click(screen.getByRole("button", { name: "Archive and revoke all links" }));
-    await waitFor(() => expect(m.setStatus).toHaveBeenCalledWith("d1", "revoked"));
+    fireEvent.click(screen.getByRole("button", { name: "Archive (links are kept)" }));
+    await waitFor(() => expect(m.setStatus).toHaveBeenCalledWith("d1", "archived"));
+    expect(m.revokeLink).not.toHaveBeenCalled();
   });
 
   it("sends a reordered and hidden section layout when saved from the builder", async () => {
