@@ -19,6 +19,7 @@ function payload(over: Partial<DeliveryPayload["delivery"]> = {}): DeliveryPaylo
     card: { brand_name: "Sam Tech Builds", tagline: null, person_name: null, role_title: null, phone: null, whatsapp: null,
       email: null, website: null, location: null, services: [], socials: [], support_hours: null },
     assets: [],
+    gift_items: [],
     preview: false,
   };
 }

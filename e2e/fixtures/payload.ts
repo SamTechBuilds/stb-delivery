@@ -47,6 +47,7 @@ export function payload(overrides: Partial<DeliveryPayload> = {}): DeliveryPaylo
       socials: [{ label: "LinkedIn", url: "https://www.linkedin.com/company/example" }],
       support_hours: "Monday to Saturday, 10 am to 7 pm IST",
     },
+    gift_items: [],
     assets: [
       { id: "00000000-0000-4000-8000-000000000001", kind: "screenshot", title: "Home page", description: null, file_name: "home.png", mime_type: "image/png", size_bytes: 31000, url: `${IMG}/home.png` },
       { id: "00000000-0000-4000-8000-000000000002", kind: "screenshot", title: "Menu", description: "Prices update from your admin panel.", file_name: "menu.png", mime_type: "image/png", size_bytes: 29000, url: `${IMG}/menu.png` },

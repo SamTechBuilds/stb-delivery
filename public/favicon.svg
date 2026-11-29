@@ -1,1 +1,16 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="#1E2A5A"/><rect x="14" y="26" width="36" height="26" rx="3" fill="#F6F7F9"/><rect x="11" y="18" width="42" height="10" rx="3" fill="#F6F7F9"/><rect x="28" y="18" width="8" height="34" fill="#F2B33D"/><path d="M32 18c-6-10-16-6-10 0zm0 0c6-10 16-6 10 0z" fill="#F2B33D"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0D1B3E"/>
+      <stop offset="100%" stop-color="#1E2A5A"/>
+    </linearGradient>
+    <linearGradient id="swoosh" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#00BFFF"/>
+      <stop offset="50%" stop-color="#1E90FF"/>
+      <stop offset="100%" stop-color="#F7941D"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="112" fill="url(#bg)"/>
+  <ellipse cx="256" cy="230" rx="190" ry="80" fill="none" stroke="url(#swoosh)" stroke-width="16" transform="rotate(-15 256 230)" opacity="0.7"/>
+  <text x="256" y="310" text-anchor="middle" font-family="Arial Black, Arial, sans-serif" font-weight="900" font-size="180" fill="white" letter-spacing="-5">STB</text>
+</svg>

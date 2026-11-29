@@ -16,7 +16,7 @@ export function friendlyError(e: DbErrorLike | null | undefined): string {
     case "23514":
       if (/reserved/i.test(msg)) return "That slug is reserved for the site itself. Choose another.";
       if (/slug/i.test(msg)) return "That slug isn't valid. Use lowercase letters, numbers and single hyphens.";
-      return "A value doesn't meet the rules for this field.";
+      return `A value doesn't meet the rules for this field. (${msg})`;
     case "22023":
       if (/slug/i.test(msg)) return "That slug isn't valid. Use lowercase letters, numbers and single hyphens.";
       if (/cannot change status/i.test(msg)) return "That status change isn't allowed from the current state.";

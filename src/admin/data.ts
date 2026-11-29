@@ -191,6 +191,21 @@ export async function updateDelivery(id: string, patch: DeliveryPatch): Promise<
   must(await supabase.from("deliveries").update(patch).eq("id", id).select("id").single());
 }
 
+/**
+ * Permanently delete a delivery, its assets, gift items, and storage files.
+ * Only allowed when the delivery has never been opened (open_count === 0) and is not published.
+ */
+export async function deleteDelivery(id: string): Promise<void> {
+  // Gather storage paths from assets and gift items so we can remove the files.
+  const [assets, giftItems] = await Promise.all([listAssets(id), listGiftItems(id).catch(() => [] as GiftItemRecord[])]);
+  const paths = [...assets.map((a) => a.storage_path), ...giftItems.map((g) => g.storage_path)];
+  if (paths.length) {
+    await supabase.storage.from(BUCKET).remove(paths);
+  }
+  // The row delete cascades to delivery_assets, delivery_gift_items, delivery_tokens, and delivery_events via FK.
+  must(await supabase.from("deliveries").delete().eq("id", id));
+}
+
 /** Status changes go through the database function, which enforces the allowed transitions. */
 export async function setStatus(id: string, status: "draft" | "published" | "archived"): Promise<void> {
   const res = await supabase.rpc("set_delivery_status", { p_delivery_id: id, p_status: status });
@@ -219,7 +234,8 @@ export async function addAsset(deliveryId: string, input: {
   const safe = input.file.name.replace(/[^A-Za-z0-9._-]+/g, "-").replace(/^[-.]+/, "").slice(0, 120) || "file";
   const random = Array.from(crypto.getRandomValues(new Uint8Array(8))).map((b) => b.toString(16).padStart(2, "0")).join("");
   const path = `${deliveryId}/${random}-${safe}`;
-  const up = await supabase.storage.from(BUCKET).upload(path, input.file, { contentType: input.file.type, upsert: false });
+  const mime = input.file.type || "application/octet-stream";
+  const up = await supabase.storage.from(BUCKET).upload(path, input.file, { contentType: mime, upsert: false });
   if (up.error) throw new Error("upload");
   const row = await supabase.from("delivery_assets").insert({
     delivery_id: deliveryId,
@@ -228,7 +244,7 @@ export async function addAsset(deliveryId: string, input: {
     description: input.description,
     storage_path: path,
     file_name: input.file.name.slice(0, 200),
-    mime_type: input.file.type,
+    mime_type: mime,
     size_bytes: input.file.size,
     sort_order: input.sortOrder,
     is_published: true,
@@ -247,6 +263,60 @@ export async function updateAsset(id: string, patch: Partial<Pick<AssetRecord, "
 export async function deleteAsset(asset: AssetRecord): Promise<void> {
   must(await supabase.from("delivery_assets").delete().eq("id", asset.id).select("id").single());
   await supabase.storage.from(BUCKET).remove([asset.storage_path]);
+}
+
+/* ——— Gift items ——— */
+
+export interface GiftItemRecord {
+  id: string;
+  delivery_id: string;
+  title: string;
+  description: string | null;
+  storage_path: string;
+  file_name: string;
+  mime_type: string;
+  size_bytes: number;
+  sort_order: number;
+}
+
+export async function listGiftItems(deliveryId: string): Promise<GiftItemRecord[]> {
+  return must(await supabase.from("delivery_gift_items")
+    .select("id, delivery_id, title, description, storage_path, file_name, mime_type, size_bytes, sort_order")
+    .eq("delivery_id", deliveryId)
+    .order("sort_order").order("created_at")) as GiftItemRecord[];
+}
+
+export async function addGiftItem(deliveryId: string, input: {
+  title: string; description: string | null; file: File; sortOrder: number;
+}): Promise<void> {
+  const safe = input.file.name.replace(/[^A-Za-z0-9._-]+/g, "-").replace(/^[-.]+/, "").slice(0, 120) || "file";
+  const random = Array.from(crypto.getRandomValues(new Uint8Array(8))).map((b) => b.toString(16).padStart(2, "0")).join("");
+  const path = `${deliveryId}/${random}-${safe}`;
+  const mime = input.file.type || "application/octet-stream";
+  const up = await supabase.storage.from(BUCKET).upload(path, input.file, { contentType: mime, upsert: false });
+  if (up.error) throw new Error("upload");
+  const row = await supabase.from("delivery_gift_items").insert({
+    delivery_id: deliveryId,
+    title: input.title,
+    description: input.description,
+    storage_path: path,
+    file_name: input.file.name.slice(0, 200),
+    mime_type: mime,
+    size_bytes: input.file.size,
+    sort_order: input.sortOrder,
+  });
+  if (row.error) {
+    await supabase.storage.from(BUCKET).remove([path]);
+    const detail = row.error.details ?? "";
+    const hint = row.error.hint ?? "";
+    const full = [row.error.message, detail, hint].filter(Boolean).join(" — ");
+    throw Object.assign(new Error(full), { code: row.error.code });
+  }
+}
+
+export async function deleteGiftItem(item: GiftItemRecord): Promise<void> {
+  must(await supabase.from("delivery_gift_items").delete().eq("id", item.id).select("id").single());
+  await supabase.storage.from(BUCKET).remove([item.storage_path]);
 }
 
 /* ——— Private links ——— */
